@@ -58,8 +58,14 @@ node src/main.js --analyze <任务Id> all                    # LLM 综合分析
 node src/main.js --transcribe <任务Id> [--force]           # 语音转写补字幕
 node src/main.js --report <合集任务Id> --questions 8       # 合集知识报告
 node src/main.js --keyframes <任务Id> --top 5              # 关键帧分析
-node src/main.js --list / --status / --delete <任务Id>
+node src/main.js --export <任务Id> comments csv           # 评论导出到仓库根目录
+node src/main.js --export <任务Id> danmaku xls             # Excel 兼容的 HTML 表格
+node src/main.js --list
+node src/main.js --status
+node src/main.js --delete <任务Id>
 ```
+
+运行 `npm test` 可离线验证网页 API 与命令行的导出结果。不需要 API Key、Cookie 或下载工具。
 
 ## 配置速览（config.json）
 

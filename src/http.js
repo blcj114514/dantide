@@ -10,7 +10,7 @@ import { listTasks, readTask, readTaskMeta, enqueueCrawl, enqueueAsr, TASK_FILES
 import { crawlInput } from './dispatch.js';
 import { handleMcpMessage } from './mcp.js';
 import { analyzeClipboard, analyzeText, analyzeImage } from './llm.js';
-import { toCsv, toXlsHtml, wordFrequency, collectTexts } from './export.js';
+import { formatTaskExport, wordFrequency, collectTexts } from './export.js';
 import { denyApiRequest, safeTaskId, assertLlmBaseUrl } from './security.js';
 
 const MIME = {
@@ -323,29 +323,13 @@ export function createServer() {
           const fp = taskFilePath(id, file);
           if (!fp) return json(res, 404, { error: type === 'danmaku' ? '任务中无弹幕' : '任务中无评论' });
           const items = JSON.parse(fs.readFileSync(fp, 'utf8'));
-          const headers = type === 'danmaku'
-            ? ['时间(秒)', '内容', '发送者(匿名)', '池', '发送时间']
-            : ['用户', '点赞', '内容', '时间', '父评论'];
-          const rows = (Array.isArray(items) ? items : []).map((i) => type === 'danmaku'
-            ? [i.time, i.content, i.sender, i.pool, i.sendTime ? new Date(i.sendTime * 1000).toISOString() : '']
-            : [i.user, i.like, i.content, i.ctime ? new Date(i.ctime * 1000).toISOString() : (i.publishedAt || ''), i.parent || '']);
-          const title = `${id}_${type}`;
-          if (format === 'xls') {
-            const html = toXlsHtml(title, headers, rows);
-            res.writeHead(200, {
-              'Content-Type': 'application/vnd.ms-excel; charset=utf-8',
-              'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(title)}.xls`,
-              'Cache-Control': 'no-store',
-            });
-            return res.end(html);
-          }
-          const csv = toCsv([headers, ...rows]);
+          const { content, filename, contentType } = formatTaskExport(id, type, format, items);
           res.writeHead(200, {
-            'Content-Type': 'text/csv; charset=utf-8',
-            'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(title)}.csv`,
+            'Content-Type': contentType,
+            'Content-Disposition': "attachment; filename*=UTF-8''" + encodeURIComponent(filename),
             'Cache-Control': 'no-store',
           });
-          return res.end(csv);
+          return res.end(content);
         }
         // GET /api/tasks/:id/wordcount?type=comments|danmaku&top=N
         const wcMatch = p.match(/^\/api\/tasks\/([^/]+)\/wordcount$/);

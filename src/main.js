@@ -76,7 +76,7 @@ async function runCliAnalyze() {
 }
 
 async function runCliExport() {
-  const { toCsv, toXlsHtml } = await import('./export.js');
+  const { formatTaskExport } = await import('./export.js');
   const { readTask, TASK_FILES, taskFilePath, readTaskJson } = await import('./task.js');
   const taskId = args[args.indexOf('--export') + 1];
   const type = args[args.indexOf('--export') + 2] || 'comments';
@@ -87,17 +87,10 @@ async function runCliExport() {
   const names = type === 'danmaku' ? TASK_FILES.danmaku : TASK_FILES.comments;
   const fp = taskFilePath(taskId, names);
   if (!fp) { console.error(type === 'danmaku' ? '任务中无弹幕' : '任务中无评论'); process.exit(1); }
-  const items = readTaskJson(taskId, names) || [];
-  const headers = type === 'danmaku'
-    ? ['时间(秒)', '内容', '发送者(匿名)', '池', '发送时间']
-    : ['用户', '点赞', '内容', '时间', '父评论'];
-  const rows = (items || []).map((i) => type === 'danmaku'
-    ? [i.time, i.content, i.sender, i.pool, i.sendTime ? new Date(i.sendTime * 1000).toISOString() : '']
-    : [i.user, i.like, i.content, i.ctime ? new Date(i.ctime * 1000).toISOString() : (i.publishedAt || ''), i.parent || '']);
-  const out = format === 'xls' ? toXlsHtml(`${taskId}_${type}`, headers, rows) : toCsv([headers, ...rows]);
-  const dest = path.join(ROOT, `${taskId}_${type}.${format}`);
-  fs.writeFileSync(dest, out, 'utf8');
-  console.log('已导出:', dest, `(${(items || []).length} 条)`);
+  const { content, filename, rowCount } = formatTaskExport(taskId, type, format, readTaskJson(taskId, names));
+  const dest = path.join(ROOT, filename);
+  fs.writeFileSync(dest, content, 'utf8');
+  console.log('已导出:', dest, '(' + rowCount + ' 条)');
 }
 
 async function runCliClipboard() {

@@ -8,6 +8,7 @@
     "node": ">=20.6.0"
   },
   "scripts": {
+    "test": "node --test",
     "start": "node src/main.js",
     "crawl": "node src/main.js --crawl",
     "analyze": "node src/main.js --analyze"
